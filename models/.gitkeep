@@ -1,0 +1,6 @@
+# This file keeps the models/ directory in git
+# Place your trained models here:
+# - person_yolov8n.onnx
+# - face_yolov8n.onnx
+# - person_yolov8n_int8.torchscript (optional, quantized)
+# - face_yolov8n_int8.torchscript (optional, quantized)

@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # Backend API Server
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: anonymizer-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models directory
+      - ./models:/app/models:ro
+      # Mount data directory for database
+      - ./data:/app/data
+      # Mount logs directory
+      - ./logs:/app/logs
+    environment:
+      # Application settings
+      - DEBUG=false
+      - HOST=0.0.0.0
+      - PORT=8000
+      - LOG_LEVEL=INFO
+
+      # Model paths
+      - PERSON_MODEL_PATH=models/yolov8n.pt
+      - FACE_MODEL_PATH=models/yolov8n.pt
+
+      # Detection settings
+      - DETECTION_CONFIDENCE=0.5
+      - FACE_CONFIDENCE=0.6
+      - SKIP_FRAMES=4
+      - NUM_THREADS=4
+
+      # Privacy settings
+      - STORE_FACE_IMAGES=false
+      - ANONYMIZE_BEFORE_STORAGE=true
+      - EVENT_RETENTION_DAYS=7
+
+      # CPU optimization
+      - OMP_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
+
+      # Alert settings (configure these)
+      - ENABLE_ALERTS=true
+      - ALERT_EMAIL=security@example.com
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USER=your-email@gmail.com
+      - SMTP_PASSWORD=your-app-password
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Frontend Web Server
+  frontend:
+    image: nginx:alpine
+    container_name: anonymizer-frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src/frontend:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  default:
+    name: anonymizer-network
